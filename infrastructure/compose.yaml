@@ -1,0 +1,71 @@
+﻿
+services:
+  router:
+    image: alpine:latest
+    container_name: v2-central-router
+    privileged: true
+    command: ["sh", "-c", "sysctl -w net.ipv4.ip_forward=1; touch /tmp/router-ready; tail -f /dev/null"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/router-ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      lahore:
+        ipv4_address: 10.20.1.254
+      islamabad:
+        ipv4_address: 10.20.2.254
+      karachi:
+        ipv4_address: 10.20.3.254
+
+  lahore:
+    image: nginx:alpine
+    container_name: v2-lahore
+    cap_add:
+      - NET_ADMIN
+    command: ["sh", "-c", "ip route add 10.20.2.0/24 via 10.20.1.254; ip route add 10.20.3.0/24 via 10.20.1.254; exec nginx -g 'daemon off;'"]
+    networks:
+      lahore:
+        ipv4_address: 10.20.1.10
+
+  islamabad:
+    image: nginx:alpine
+    container_name: v2-islamabad
+    cap_add:
+      - NET_ADMIN
+    command: ["sh", "-c", "ip route add 10.20.1.0/24 via 10.20.2.254; ip route add 10.20.3.0/24 via 10.20.2.254; exec nginx -g 'daemon off;'"]
+    networks:
+      islamabad:
+        ipv4_address: 10.20.2.10
+
+  karachi:
+    image: nginx:alpine
+    container_name: v2-karachi
+    cap_add:
+      - NET_ADMIN
+    command: ["sh", "-c", "ip route add 10.20.1.0/24 via 10.20.3.254; ip route add 10.20.2.0/24 via 10.20.3.254; exec nginx -g 'daemon off;'"]
+    networks:
+      karachi:
+        ipv4_address: 10.20.3.10
+
+networks:
+  lahore:
+    name: v2-site-lahore
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.20.1.0/24
+
+  islamabad:
+    name: v2-site-islamabad
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.20.2.0/24
+
+  karachi:
+    name: v2-site-karachi
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.20.3.0/24
