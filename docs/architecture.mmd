@@ -1,0 +1,39 @@
+flowchart TB
+    subgraph Docker["Docker Compose — simulated three-site network"]
+        R["Central Router<br/>v2-central-router<br/>IPv4 forwarding enabled"]
+        subgraph L["Lahore — 10.20.1.0/24"]
+            LR["Router: 10.20.1.254"]
+            LS["NGINX site server<br/>10.20.1.10"]
+        end
+        subgraph I["Islamabad — 10.20.2.0/24"]
+            IR["Router: 10.20.2.254"]
+            IS["NGINX site server<br/>10.20.2.10"]
+        end
+        subgraph K["Karachi — 10.20.3.0/24"]
+            KR["Router: 10.20.3.254"]
+            KS["NGINX site server<br/>10.20.3.10"]
+        end
+        R --- LR
+        R --- IR
+        R --- KR
+        LR --- LS
+        IR --- IS
+        KR --- KS
+    end
+    subgraph K8s["Docker Desktop Kubernetes — single node"]
+        N["desktop-control-plane"]
+        subgraph Apps["Namespace: multisite-v2"]
+            LA["lahore-app<br/>2 NGINX replicas"]
+            IA["islamabad-app<br/>2 NGINX replicas"]
+            KA["karachi-app<br/>2 NGINX replicas"]
+            LSvc["lahore-service<br/>NodePort 30120"]
+            ISvc["islamabad-service<br/>NodePort 30121"]
+            KSvc["karachi-service<br/>NodePort 30122"]
+            LA --- LSvc
+            IA --- ISvc
+            KA --- KSvc
+        end
+        N --- Apps
+    end
+    A["PowerShell automation<br/>deploy.ps1 / destroy.ps1 / rebuild.ps1 / test-self-healing.ps1"] --> Docker
+    A --> K8s
